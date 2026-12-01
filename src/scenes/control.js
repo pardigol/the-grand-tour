@@ -25,6 +25,7 @@ export function applyControl(app, id, merken = true) {
   app.control = c;
   if (merken) app.controlChosen = c;
   app.input.touchEnabled = c === 'touch';
+  app.quality?.fuerSteuerung(c);
   for (const x of CONTROLS) document.body.classList.toggle(`control-${x.id}`, x.id === c);
   if (!merken) return;
   try {

@@ -18,6 +18,8 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { Online } from './online.js';
 import { createLobbyScene } from './scenes/lobby.js';
 import { createControlScene, applyControl, savedControl, guess } from './scenes/control.js';
+import { createQuality } from './quality.js';
+import { createWetter } from './wetter.js';
 import { loadNature, loadVillageModels } from './nature.js';
 import { Bike } from './bike.js';
 import { Input } from './input.js';
@@ -97,6 +99,7 @@ async function boot() {
   const fxPass = new ShaderPass(FxShader);
   composer.addPass(fxPass);
   composer.addPass(new OutputPass());
+  const quality = createQuality({ renderer, composer, rt, bloom });
 
   const app = {
     renderer,
@@ -107,6 +110,8 @@ async function boot() {
     ui,
     input: new Input(),
     audio: new AudioEngine(),
+    quality,
+    wetter: null,
     fx: fxPass.uniforms,
     focus: new THREE.Vector3(),
     npc: { s: 0, speed: 6, lateral: 1.5, pedal: true },
@@ -170,6 +175,8 @@ async function boot() {
   // Steuerung: gemerkte Wahl, sonst erst einmal geraten (die Abfrage kommt nach dem Titel)
   applyControl(app, savedControl() || guess(app), !!savedControl());
   app.controlChosen = savedControl();
+  quality.fuerSteuerung(app.control);
+  app.wetter = createWetter(app);
   window.__game = app; // praktisch zum Ausprobieren in der Browser-Konsole
 
   function resize() {
@@ -227,6 +234,7 @@ async function boot() {
     const schritte = Math.max(1, Math.ceil(echt / 0.05));
     const dt = echt / schritte;
     app.input.update(echt);
+    quality.beobachten(echt);
     if (app.input.pressed('any')) {
       app.audio.unlock();
       app.audio.startMusic();
@@ -240,6 +248,7 @@ async function boot() {
       app.time += dt;
       app.current.update(dt);
       app.world.update(dt, app.focus, camera, app.time);
+      app.wetter.update(dt, camera);
     }
     fxPass.uniforms.uTime.value = app.time;
     // Nicht rendern, solange das Fenster keine Größe hat (z. B. minimiert)

@@ -2,6 +2,7 @@
 // große verschneite Tannen und eine Bank mit Blick auf den See.
 // Schnee-Textur: Snow006 von ambientCG (CC0). Bäume aus dem Natur-Paket (nature.js).
 import * as THREE from 'three';
+import { sonneRegistrieren } from './quality.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mulberry32, smoothstep } from './noise.js';
 
@@ -273,6 +274,7 @@ export function buildPark(roadWorld) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
+  sonneRegistrieren(sun);
   const lightDir = new THREE.Vector3(-0.5, 0.6, -0.55).normalize();
 
   return {

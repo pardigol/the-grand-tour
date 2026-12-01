@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { modeName } from './mode.js';
 import { CONFIG } from '../config.js';
 import { updateCharacter, loadCharacters } from '../storage.js';
+import { waehleWetter } from '../wetter.js';
 import { el, esc, btn, formatTime } from './common.js';
 import { WHEEL_R } from '../bike.js';
 import { groupsetById } from '../brands.js';
@@ -214,6 +215,25 @@ export function createRideScene(app) {
     }
   }
 
+  // Pokal für Platz 1–3 (allein: für eine neue Bestzeit) und die drei besten Rennzeiten merken
+  function pokaleVergeben() {
+    if (online || st.finishTime == null) return null;
+    const fresh = loadCharacters().find((c) => c.id === char.id) || char;
+    const art = app.mode || 'road'; // Bestzeiten getrennt für Rennrad, Cycle Cross und Zeitfahren
+    const alle = fresh.besteZeiten && !Array.isArray(fresh.besteZeiten) ? fresh.besteZeiten : {};
+    const alt = Array.isArray(alle[art]) ? alle[art] : [];
+    const neueBestzeit = alt.length > 0 && st.finishTime < alt[0];
+    const zeiten = [...alt, st.finishTime].sort((a, b) => a - b).slice(0, 3);
+    let pokal = null;
+    if (rivals.list.length) pokal = st.place === 1 ? 'gold' : st.place === 2 ? 'silber' : st.place === 3 ? 'bronze' : null;
+    else if (neueBestzeit) pokal = 'gold';
+    const pokale = { gold: 0, silber: 0, bronze: 0, ...(fresh.pokale || {}) };
+    if (pokal) pokale[pokal]++;
+    char = { ...fresh, besteZeiten: { ...alle, [art]: zeiten }, pokale };
+    updateCharacter(char);
+    return { pokal, zeiten, neueBestzeit };
+  }
+
   function showResult() {
     const L = app.world.length;
     const rows = [
@@ -235,6 +255,14 @@ export function createRideScene(app) {
       : st.place === 1
         ? 'Sieg! Du bist Erster!'
         : `Ziel! Du bist ${st.place}.`;
+    const b = pokaleVergeben();
+    const NAMEN = { gold: '🏆 Gold-Pokal!', silber: '🥈 Silber-Pokal!', bronze: '🥉 Bronze-Pokal!' };
+    $('.result-extra').innerHTML = b
+      ? `${b.pokal ? `<div class="pokal pokal-${b.pokal}">${NAMEN[b.pokal]}</div>` : ''}
+         <div class="bestzeiten"><span>Deine besten Rennzeiten</span>${b.zeiten
+           .map((z, i) => `<b class="${z === st.finishTime ? 'jetzt' : ''}">${i + 1}. ${formatTime(z)}</b>`)
+           .join('')}</div>`
+      : '';
     resultIndex = 0;
     renderResult();
     $('.result').classList.add('show');
@@ -345,6 +373,7 @@ export function createRideScene(app) {
             <div class="pause-box result-box">
               <h2 class="result-title"></h2>
               <div class="result-list"></div>
+              <div class="result-extra"></div>
               <div class="pause-item result-item">Nochmal fahren</div>
               <div class="pause-item result-item">Zurück zum Hauptmenü</div>
             </div>
@@ -428,6 +457,7 @@ export function createRideScene(app) {
         rivalsByWorld.set(rivalKey, new Rivals(app, app.mode === 'road' ? RIVALS : []));
       }
       rivals = rivalsByWorld.get(rivalKey);
+      app.wetter.setze(waehleWetter());
       if (online) {
         // Statt Computer-Gegnern fährt der Freund mit (Position kommt übers Netz)
         onlineRivals?.dispose();
@@ -755,10 +785,10 @@ export function createRideScene(app) {
       }
 
       // Wackeln im Gras
-      if (ground.surface === 'grass' && st.speed > 1) {
-        st.h += Math.sin(st.time * 30) * 0.01 * Math.min(1, st.speed / 6);
-        st.shake = 1;
-      } else st.shake = 0;
+      // Kamera wackelt je nach Untergrund: Gras am stärksten, Kopfsteinpflaster im Dorf und Schotter sanft
+      const rau = ground.surface === 'grass' ? 1 : app.world.kind === 'tt' && ground.surface === 'road' ? 0.45 : ground.surface === 'gravel' ? 0.5 : 0;
+      if (ground.surface === 'grass' && st.speed > 1) st.h += Math.sin(st.time * 30) * 0.01 * Math.min(1, st.speed / 6);
+      st.shake = rau && st.speed > 1 ? (rau === 1 ? 1 : rau * Math.min(1, st.speed / 8)) : 0;
 
       // beim Sturz kippt das Rad zur Seite, in der Luft geht die Nase etwas runter
       // In die Kurve legen wie ein echter Radfahrer (nur fürs Aussehen – Lenken und Tempo bleiben gleich):
@@ -802,6 +832,7 @@ export function createRideScene(app) {
       }
 
       const kmh = st.speed * 3.6;
+      app.speedHint = st.speed;
       // Im Windschatten ist es auch leiser
       app.audio.setWind(clamp(st.speed / 15, 0, 1) * (1 - 0.5 * st.draft));
       rivals.showDraft(dr.rival, dr.strength, dt);
@@ -815,7 +846,7 @@ export function createRideScene(app) {
       app.fx.uLines.value = 0;
       updateCamera(dt);
       if (st.shake) {
-        app.camera.position.y += (Math.random() - 0.5) * 0.02;
+        app.camera.position.y += (Math.random() - 0.5) * 0.02 * st.shake;
       }
 
       // Runden zählen
@@ -926,6 +957,7 @@ export function createRideScene(app) {
     },
 
     exit() {
+      app.wetter.entfernen();
       app.input.touchRide = false;
       app.bike.stand = 0;
       clearConfetti();

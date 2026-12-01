@@ -2,6 +2,7 @@
 // Modelle: "Downtown City MegaKit" von Quaternius (CC0), liegt in public/modelle/stadt.
 // Wird nur einmal gebaut (beim ersten Besuch) und dann wiederverwendet.
 import * as THREE from 'three';
+import { sonneRegistrieren } from './quality.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 
@@ -329,6 +330,7 @@ export async function buildCity(roadWorld) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
+  sonneRegistrieren(sun);
   const lightDir = new THREE.Vector3(-0.45, 0.62, 0.64).normalize();
 
   scene.updateMatrixWorld(true);

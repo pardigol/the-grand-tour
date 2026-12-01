@@ -15,6 +15,13 @@ export function createMenuScene(app) {
   let first = true;
   let actions = null; // offenes Auswahlfenster: Index der Aktion
 
+  // Gesammelte Pokale kurz hinter dem Namen anzeigen
+  function pokaleText(c) {
+    const p = c.pokale;
+    if (!p || !(p.gold || p.silber || p.bronze)) return '';
+    return ` · ${p.gold ? `🏆 ${p.gold} ` : ''}${p.silber ? `🥈 ${p.silber} ` : ''}${p.bronze ? `🥉 ${p.bronze}` : ''}`.trimEnd();
+  }
+
   function render() {
     // Nur die Fahrer des gewählten Modus (alte Fahrer ohne Modus gehören zum Rennrad)
     chars = loadCharacters().filter((c) => (c.mode || 'road') === app.mode);
@@ -26,7 +33,7 @@ export function createMenuScene(app) {
           <div class="mini-plate"><span>${c.number}</span></div>
           <div class="card-info">
             <div class="card-name">${esc(c.name)}</div>
-            <div class="card-sub">Nr. ${c.number} · ${esc(brandById(c.brand).name)}${c.bestLap ? ` · Bestzeit ${formatTime(c.bestLap)}` : ''}</div>
+            <div class="card-sub">Nr. ${c.number} · ${esc(brandById(c.brand).name)}${c.bestLap ? ` · Bestzeit ${formatTime(c.bestLap)}` : ''}${pokaleText(c)}</div>
           </div>
           <div class="card-go">›</div>
         </div>`,

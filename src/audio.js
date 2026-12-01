@@ -78,6 +78,20 @@ export class AudioEngine {
     this.windFilter.connect(this.windGain);
     this.windGain.connect(this.sfx);
     src.start();
+
+    // Regenrauschen (hell und gleichmäßig), leise
+    const rsrc = c.createBufferSource();
+    rsrc.buffer = this.noise;
+    rsrc.loop = true;
+    const rf = c.createBiquadFilter();
+    rf.type = 'highpass';
+    rf.frequency.value = 1800;
+    this.rainGain = c.createGain();
+    this.rainGain.gain.value = 0;
+    rsrc.connect(rf);
+    rf.connect(this.rainGain);
+    this.rainGain.connect(this.sfx);
+    rsrc.start();
   }
 
   impulse(seconds) {
@@ -225,6 +239,11 @@ export class AudioEngine {
       n++;
     }
     if (this.fwPhase > 1) this.fwPhase = 0;
+  }
+
+  setRain(level) {
+    if (!this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(level * 0.05, this.ctx.currentTime, 0.4);
   }
 
   setWind(level) {

@@ -7,6 +7,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeNoise2D, mulberry32, smoothstep, lerp, clamp } from './noise.js';
 import { CONFIG } from './config.js';
+import { sonneRegistrieren } from './quality.js';
 
 // Halbe Breite von Fahrbahn und Seitenstreifen: Straße 3,6 / 5,0 m, Waldweg 1,9 / 2,8 m (siehe World.RH / World.SH)
 const WORLD_SIZE = 1800;
@@ -803,6 +804,7 @@ export class World {
     sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target);
     this.sun = sun;
+    sonneRegistrieren(sun);
   }
 
   // ---------- Gelände ----------

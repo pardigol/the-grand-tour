@@ -79,6 +79,9 @@ export const CONFIG = {
   // Jahreszeit je Strecke: 'sommer' (grün) oder 'herbst' (bunte Blätter, Laub am Boden)
   jahreszeiten: { rennrad: 'sommer', cx: 'herbst' },
 
+  // Wetter im Rennen: 'zufall' (meistens klar, manchmal Regen oder Nebel), 'klar', 'regen' oder 'nebel'
+  wetter: 'zufall',
+
   // Wie viele Runden ein Rennen dauert (eine Runde = etwa 3 bis 4 Minuten)
   raceLaps: 3,
 };

@@ -2902,3 +2902,14 @@ body.control-touch .wish-button .btn {
   font-size: 15px;
   color: #444;
 }
+
+/* Pokal und beste Rennzeiten im Ergebnis-Fenster */
+.result-extra { text-align: center; }
+.result-extra .pokal { font-size: 1.5rem; font-weight: 800; margin: 10px 0 4px; letter-spacing: 0.04em; }
+.result-extra .pokal-gold { color: #f5c76b; }
+.result-extra .pokal-silber { color: #d7dde4; }
+.result-extra .pokal-bronze { color: #d19a66; }
+.result-extra .bestzeiten { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 6px 0 10px; font-size: 0.95rem; opacity: 0.9; }
+.result-extra .bestzeiten span { width: 100%; font-size: 0.8rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; }
+.result-extra .bestzeiten b { font-weight: 600; }
+.result-extra .bestzeiten b.jetzt { color: #f5c76b; }
